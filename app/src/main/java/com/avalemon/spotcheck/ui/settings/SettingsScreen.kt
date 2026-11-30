@@ -40,6 +40,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.avalemon.spotcheck.data.Category
 import com.avalemon.spotcheck.data.DistanceUnit
 import com.avalemon.spotcheck.data.ExploreView
+import com.avalemon.spotcheck.data.ThemeMode
 import com.avalemon.spotcheck.ui.components.ConnectedChoiceGroup
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -72,6 +73,9 @@ fun SettingsScreen(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            Section("Theme", "Light, dark, or match your device.") {
+                ConnectedChoiceGroup(ThemeMode.entries, s.theme, { it.label }, { vm.setTheme(it) })
+            }
             Section("Distance units", "Used for distances to buildings in Explore.") {
                 ConnectedChoiceGroup(DistanceUnit.entries, s.units, { it.label }, { vm.setUnits(it) })
             }

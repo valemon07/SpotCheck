@@ -10,6 +10,7 @@ import com.avalemon.spotcheck.data.DistanceUnit
 import com.avalemon.spotcheck.data.ExploreView
 import com.avalemon.spotcheck.data.Settings
 import com.avalemon.spotcheck.data.SettingsRepository
+import com.avalemon.spotcheck.data.ThemeMode
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -29,6 +30,7 @@ class SettingsViewModel(
     fun setUnits(v: DistanceUnit) = viewModelScope.launch { repo.setUnits(v) }
     fun setDefaultCategory(v: String?) = viewModelScope.launch { repo.setDefaultCategory(v) }
     fun setDefaultView(v: ExploreView) = viewModelScope.launch { repo.setDefaultView(v) }
+    fun setTheme(v: ThemeMode) = viewModelScope.launch { repo.setTheme(v) }
     fun signOut() = auth.signOut()
 
     companion object {
