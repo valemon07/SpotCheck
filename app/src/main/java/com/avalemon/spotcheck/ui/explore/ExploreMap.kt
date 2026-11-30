@@ -4,7 +4,19 @@ import androidx.compose.ui.res.painterResource
 import com.avalemon.spotcheck.R
 import android.location.Location
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontWeight
+import com.google.maps.android.compose.ComposeMapColorScheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -61,9 +73,9 @@ private fun mapCenter(userLocation: LatLng?): LatLng {
     return if (meters < NEARBY_METERS) here else GroundsCenter
 }
 
-private data class PinColors(val normal: Color, val selected: Color)
+private data class PinColors(val normal: Color, val onNormal: Color, val selected: Color, val onSelected: Color)
 
-/** Material "Place" icon tinted from the theme; the selected building's pin is larger and tertiary. */
+/** Circular badge showing the building's facility count; the selected building's is larger and tertiary. */
 @Composable
 @GoogleMapComposable
 private fun BuildingMarker(
@@ -73,26 +85,39 @@ private fun BuildingMarker(
     colors: PinColors,
     onClick: () -> Unit,
 ) {
-    val tint = if (selected) colors.selected else colors.normal
-    val size = if (selected) 48.dp else 36.dp
+    val fill = if (selected) colors.selected else colors.normal
+    val onFill = if (selected) colors.onSelected else colors.onNormal
+    val size = if (selected) 40.dp else 32.dp
     MarkerComposable(
-        building.id, selected, tint, size,
+        building.id, selected, count, fill, size,
         state = rememberUpdatedMarkerState(LatLng(building.latitude!!, building.longitude!!)),
         title = building.name,
         contentDescription = "${building.name}, ${facilityCount(count)}",
-        anchor = Offset(0.5f, 0.92f), // Tip of the glyph, not the icon's bottom padding.
+        anchor = Offset(0.5f, 0.5f),
         zIndex = if (selected) 1f else 0f,
         onClick = { onClick(); true }, // true suppresses the default info window.
     ) {
-        Icon(painterResource(R.drawable.ic_location_on), contentDescription = null, tint = tint, modifier = Modifier.size(size))
+        // Elevation shadows don't render (MarkerComposable draws into a software bitmap), so the
+        // shadow is a translucent black circle offset downward; the padding keeps it from being clipped.
+        Box(Modifier.padding(3.dp)) {
+            Box(Modifier.offset(y = 1.5.dp).size(size).background(Color.Black.copy(alpha = 0.25f), CircleShape))
+            Box(
+                Modifier.size(size)
+                    .background(fill, CircleShape)
+                    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(count.toString(), color = onFill, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
 /**
  * The one interactive map of Grounds behind Explore's bottom sheet: one pin per building with
  * facilities in the active category. [bottomInset] is the part covered by the sheet, so the
- * camera center, Google logo and my-location button stay in the visible area. In list mode the
- * visible strip acts as a preview: tapping it (or a pin) switches to the full map.
+ * camera center, Google logo and recenter button stay in the visible area. In list mode the
+ * sheet covers the whole map.
  */
 @Composable
 fun ExploreMap(vm: ExploreViewModel, bottomInset: Dp) {
@@ -113,31 +138,54 @@ fun ExploreMap(vm: ExploreViewModel, bottomInset: Dp) {
         }
     }
 
+    // Keep the selected building centered in the visible map. Changing contentPadding doesn't move
+    // the camera, so re-aim whenever the selection or the sheet-covered inset changes. While the
+    // sheet is dragged this restarts every frame, so the short animation follows the sheet.
+    val selected = vm.buildingId?.let { catalog?.buildings?.get(it) }
+    LaunchedEffect(selected, bottomInset) {
+        val lat = selected?.latitude ?: return@LaunchedEffect
+        val lng = selected.longitude ?: return@LaunchedEffect
+        camera.animate(CameraUpdateFactory.newLatLng(LatLng(lat, lng)), durationMs = 300)
+    }
+
     val pins = remember(catalog, vm.category) { catalog?.let { buildingPins(it, vm.category) }.orEmpty() }
-    val colors = PinColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)
+    val colors = MaterialTheme.colorScheme.let { PinColors(it.primary, it.onPrimary, it.tertiary, it.onTertiary) }
     BackHandler(enabled = mapMode && vm.buildingId != null) { vm.onBuilding(null) }
 
-    GoogleMap(
-        modifier = Modifier.fillMaxSize(),
-        cameraPositionState = camera,
-        contentDescription = "Map of Grounds with building pins",
-        properties = MapProperties(isMyLocationEnabled = vm.hasLocationPermission),
-        uiSettings = MapUiSettings(
-            myLocationButtonEnabled = vm.hasLocationPermission,
-            zoomControlsEnabled = false,
-            mapToolbarEnabled = false,
-            indoorLevelPickerEnabled = false,
-        ),
-        contentPadding = PaddingValues(bottom = bottomInset),
-        onMapClick = { if (mapMode) vm.onBuilding(null) else vm.onView(ExploreView.MAP) },
-    ) {
-        pins.forEach { (b, count) ->
-            key(b.id) {
-                BuildingMarker(b, count, selected = b.id == vm.buildingId, colors = colors) {
-                    vm.onBuilding(b.id)
-                    vm.onView(ExploreView.MAP)
-                    scope.launch { camera.animate(CameraUpdateFactory.newLatLng(LatLng(b.latitude!!, b.longitude!!))) }
+    Box(Modifier.fillMaxSize()) {
+        GoogleMap(
+            modifier = Modifier.fillMaxSize(),
+            cameraPositionState = camera,
+            contentDescription = "Map of Grounds with building pins",
+            properties = MapProperties(isMyLocationEnabled = vm.hasLocationPermission),
+            // Follow the app's Light/Dark setting, not the system's.
+            mapColorScheme = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) ComposeMapColorScheme.DARK else ComposeMapColorScheme.LIGHT,
+            uiSettings = MapUiSettings(
+                myLocationButtonEnabled = false, // Replaced by the themed button below.
+                zoomControlsEnabled = false,
+                mapToolbarEnabled = false,
+                indoorLevelPickerEnabled = false,
+            ),
+            contentPadding = PaddingValues(bottom = bottomInset),
+            onMapClick = { vm.onBuilding(null) }, // The map is hidden in list mode, so this is map mode.
+        ) {
+            pins.forEach { (b, count) ->
+                key(b.id) {
+                    BuildingMarker(b, count, selected = b.id == vm.buildingId, colors = colors) {
+                        vm.onBuilding(b.id)
+                        vm.onView(ExploreView.MAP)
+                    }
                 }
+            }
+        }
+        if (vm.hasLocationPermission && vm.userLocation != null && mapMode) {
+            SmallFloatingActionButton(
+                onClick = { scope.launch { camera.animate(CameraUpdateFactory.newLatLngZoom(vm.userLocation!!, 16f)) } },
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.TopEnd).padding(16.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_my_location), contentDescription = "Center on my location")
             }
         }
     }

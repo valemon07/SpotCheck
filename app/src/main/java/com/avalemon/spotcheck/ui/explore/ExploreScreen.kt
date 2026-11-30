@@ -54,6 +54,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
@@ -61,6 +62,7 @@ import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,11 +76,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
+import kotlin.math.roundToInt
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.avalemon.spotcheck.data.Category
@@ -89,11 +92,12 @@ import com.avalemon.spotcheck.data.locationLine
 import com.avalemon.spotcheck.ui.components.LoadingState
 import com.avalemon.spotcheck.ui.components.MessageState
 import com.avalemon.spotcheck.ui.components.RatingBadge
+import com.avalemon.spotcheck.ui.report.ReportMissingDialog
 import kotlinx.coroutines.launch
 
 /**
  * Explore is one live map with the facility list in a standard bottom sheet on top of it.
- * List mode = sheet expanded, leaving a strip of map at the top as a preview; map mode = sheet
+ * List mode = sheet expanded over the whole screen below the top bar; map mode = sheet
  * collapsed to its filters. The filters live in the sheet, so they work in both modes.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -181,6 +185,16 @@ fun ExploreScreen(
 
     val listState = rememberLazyListState()
 
+    // "Missing a spot?" dialog lives here so its confirmation can use this screen's snackbar.
+    var reporting by rememberSaveable { mutableStateOf(false) }
+    if (reporting) ReportMissingDialog(
+        onDismiss = { reporting = false },
+        onSent = {
+            reporting = false
+            scope.launch { snackbar.showSnackbar("Thanks! We'll review your suggestion.") }
+        },
+    )
+
     Scaffold(
         topBar = {
             AnimatedContent(targetState = searching, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "topBar") { isSearching ->
@@ -231,13 +245,25 @@ fun ExploreScreen(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-            // Expanded sheet always leaves this much map visible: the "preview card" of list mode.
-            val mapStrip = min(200.dp, maxHeight * 0.35f)
-            val sheetHeight = maxHeight - mapStrip
+            val sheetHeight = maxHeight // Expanded sheet (list mode) covers the whole area.
             val dragHandleHeight = 48.dp // BottomSheetDefaults.DragHandle: 4dp bar + 22dp padding each side.
             val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            val peekHeight = navBar + if (vm.view == ExploreView.MAP && vm.buildingId != null) maxHeight * 0.45f else 140.dp
-            val bottomInset = if (sheetState.currentValue == SheetValue.Expanded) sheetHeight else peekHeight
+            // Depends only on the selection, not the view: dragging the sheet up flips the view, and a
+            // peek height that changed with it made the swipe back down target the wrong anchor.
+            val peekHeight = navBar + if (vm.buildingId != null) maxHeight * 0.45f else 140.dp
+
+            // Follow the sheet while it is dragged so the map re-centers continuously. requireOffset()
+            // throws before the first layout, hence the fallback. derivedStateOf + whole dp keeps
+            // recomposition limited to where the value is read (inside the scaffold content below).
+            val density = LocalDensity.current
+            val bottomInsetState = remember(peekHeight, maxHeight, density) {
+                derivedStateOf {
+                    val maxPx = with(density) { maxHeight.toPx() }
+                    val coveredPx = runCatching { maxPx - sheetState.requireOffset() }
+                        .getOrDefault(with(density) { peekHeight.toPx() })
+                    (coveredPx.coerceIn(0f, maxPx * 0.6f) / density.density).roundToInt().dp
+                }
+            }
 
             BottomSheetScaffold(
                 scaffoldState = scaffoldState,
@@ -245,10 +271,10 @@ fun ExploreScreen(
                 // Plain surface so the surfaceContainerLow facility cards stand out, as before.
                 sheetContainerColor = MaterialTheme.colorScheme.surface,
                 sheetContent = {
-                    ExploreSheet(vm, listState, showFilters = !searching, onOpenFacility, Modifier.height(sheetHeight - dragHandleHeight))
+                    ExploreSheet(vm, listState, showFilters = !searching, onOpenFacility, onReport = { reporting = true }, Modifier.height(sheetHeight - dragHandleHeight))
                 },
             ) {
-                ExploreMap(vm, bottomInset)
+                ExploreMap(vm, bottomInsetState.value)
             }
         }
     }
@@ -261,6 +287,7 @@ private fun ExploreSheet(
     listState: LazyListState,
     showFilters: Boolean,
     onOpenFacility: (Facility) -> Unit,
+    onReport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth()) {
@@ -288,6 +315,8 @@ private fun ExploreSheet(
                                 if (catalog.facilities.isEmpty()) "The catalog is empty. Refresh once facilities are added."
                                 else "Try a different search, building or category.",
                                 modifier = Modifier.height(280.dp),
+                                actionLabel = if (catalog.facilities.isEmpty()) null else "Missing a spot? Suggest it",
+                                onAction = onReport,
                             )
                         }
                     }
@@ -300,6 +329,12 @@ private fun ExploreSheet(
                             onClick = { onOpenFacility(f) },
                             modifier = Modifier.animateItem(),
                         )
+                    }
+                    // The empty state carries its own suggest button, so only show this under a list.
+                    if (vm.visibleFacilities.isNotEmpty()) item(key = "report") {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            TextButton(onClick = onReport) { Text("Missing a spot? Suggest it") }
+                        }
                     }
                 }
             }
