@@ -110,7 +110,7 @@ fun SignInScreen(
                         value = vm.displayName,
                         onValueChange = vm::onName,
                         label = { Text("Display name") },
-                        supportingText = { Text("Shown on your reviews") },
+                        supportingText = { Text("Saved to your profile. Reviews stay anonymous.") },
                         singleLine = true,
                         enabled = !vm.loading,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
