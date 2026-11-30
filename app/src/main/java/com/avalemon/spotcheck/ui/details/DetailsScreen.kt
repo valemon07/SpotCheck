@@ -46,7 +46,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.avalemon.spotcheck.data.Category
 import com.avalemon.spotcheck.data.Review
 import com.avalemon.spotcheck.ui.components.LoadingState
@@ -62,7 +61,7 @@ fun DetailsScreen(
     onWriteReview: (buildingId: String, facilityId: String) -> Unit,
     message: String?,
     onMessageShown: () -> Unit,
-    vm: DetailsViewModel = viewModel(factory = DetailsViewModel.Factory),
+    vm: DetailsViewModel,
 ) {
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -201,7 +200,8 @@ private fun SummaryCard(vm: DetailsViewModel) {
     ) {
         Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
             if (vm.reviews == null) {
-                Text("Loading rating…", style = MaterialTheme.typography.titleMedium)
+                // The facility can load while the reviews listener fails, so show that error here.
+                Text(vm.error ?: "Loading rating…", style = MaterialTheme.typography.titleMedium)
             } else if (s.average == null) {
                 Column {
                     Text("No reviews", style = MaterialTheme.typography.headlineSmallEmphasized)

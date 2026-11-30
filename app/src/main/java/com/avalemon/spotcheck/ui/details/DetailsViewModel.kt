@@ -4,9 +4,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -20,16 +18,16 @@ import com.avalemon.spotcheck.data.Review
 import com.avalemon.spotcheck.data.ReviewRepository
 import com.avalemon.spotcheck.data.locationLine
 import com.avalemon.spotcheck.ui.components.formatAverage
+import com.avalemon.spotcheck.ui.nav.Details
 import kotlinx.coroutines.launch
 
 class DetailsViewModel(
     private val catalogRepo: CatalogRepository,
     private val reviewRepo: ReviewRepository,
     private val auth: AuthRepository,
-    saved: SavedStateHandle,
+    val buildingId: String,
+    val facilityId: String,
 ) : ViewModel() {
-    val buildingId: String = checkNotNull(saved["buildingId"])
-    val facilityId: String = checkNotNull(saved["facilityId"])
 
     var facility by mutableStateOf<Facility?>(null); private set
     var building by mutableStateOf<Building?>(null); private set
@@ -99,10 +97,10 @@ class DetailsViewModel(
     }
 
     companion object {
-        val Factory = viewModelFactory {
+        fun factory(key: Details) = viewModelFactory {
             initializer {
                 val c = appContainer()
-                DetailsViewModel(c.catalogRepository, c.reviewRepository, c.authRepository, createSavedStateHandle())
+                DetailsViewModel(c.catalogRepository, c.reviewRepository, c.authRepository, key.buildingId, key.facilityId)
             }
         }
     }

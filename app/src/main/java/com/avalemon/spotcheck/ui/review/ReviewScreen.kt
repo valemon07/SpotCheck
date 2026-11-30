@@ -42,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.avalemon.spotcheck.data.ReviewRepository
 import com.avalemon.spotcheck.data.locationLine
 import com.avalemon.spotcheck.ui.components.LoadingState
@@ -56,7 +55,7 @@ private val ratingWords = listOf("", "Poor", "Fair", "Good", "Very good", "Excel
 fun ReviewScreen(
     onClose: () -> Unit,
     onSaved: (message: String) -> Unit,
-    vm: ReviewViewModel = viewModel(factory = ReviewViewModel.Factory),
+    vm: ReviewViewModel,
 ) {
     LaunchedEffect(vm.done) { if (vm.done) onSaved(if (vm.isEditing) "Review updated" else "Review posted") }
 

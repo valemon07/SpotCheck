@@ -15,6 +15,7 @@ import com.avalemon.spotcheck.data.Catalog
 import com.avalemon.spotcheck.data.CatalogRepository
 import com.avalemon.spotcheck.data.Facility
 import com.avalemon.spotcheck.data.ReviewRepository
+import com.avalemon.spotcheck.ui.nav.Review
 import kotlinx.coroutines.launch
 
 /**
@@ -26,14 +27,15 @@ class ReviewViewModel(
     private val catalogRepo: CatalogRepository,
     private val reviewRepo: ReviewRepository,
     private val saved: SavedStateHandle,
+    key: Review,
 ) : ViewModel() {
-    val facilityLocked: Boolean = saved.get<Boolean>("locked") ?: false
+    val facilityLocked: Boolean = key.locked
 
     var catalog by mutableStateOf<Catalog?>(null); private set
     var loadError by mutableStateOf<String?>(null); private set
 
-    var buildingId by mutableStateOf(saved.get<String>("buildingId")); private set
-    var facilityId by mutableStateOf(saved.get<String>("facilityId")); private set
+    var buildingId by mutableStateOf(saved.get<String>("buildingId") ?: key.buildingId); private set
+    var facilityId by mutableStateOf(saved.get<String>("facilityId") ?: key.facilityId); private set
     var rating by mutableStateOf(saved.get<Int>("rating") ?: 0); private set
     var comment by mutableStateOf(saved.get<String>("comment").orEmpty()); private set
     /** True when the selected facility already has this user's review (edit mode). */
@@ -132,10 +134,10 @@ class ReviewViewModel(
     }
 
     companion object {
-        val Factory = viewModelFactory {
+        fun factory(key: Review) = viewModelFactory {
             initializer {
                 val c = appContainer()
-                ReviewViewModel(c.catalogRepository, c.reviewRepository, createSavedStateHandle())
+                ReviewViewModel(c.catalogRepository, c.reviewRepository, createSavedStateHandle(), key)
             }
         }
     }
