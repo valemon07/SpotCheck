@@ -68,6 +68,20 @@ service cloud.firestore {
       }
     }
 
+    // ---------- reports: "suggest a missing spot"; clients can only create, owner reads in the Console ----------
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'building', 'details', 'createdAt'])
+        && request.resource.data.keys().hasAll(['userId', 'building', 'details', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.building is string
+        && request.resource.data.building.size() >= 1 && request.resource.data.building.size() <= 100
+        && request.resource.data.details is string
+        && request.resource.data.details.size() >= 1 && request.resource.data.details.size() <= 500
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if false;
+    }
+
     // Collection-group read for loading every facility in one query.
     // (Also covers direct gets of buildings/{b}/facilities/{f}.) No client writes.
     match /{path=**}/facilities/{facilityId} {
