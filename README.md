@@ -1,6 +1,6 @@
 # SpotCheck
 
-SpotCheck helps students find nearby amenities on Grounds and compare ratings from other students. Each listing is a single facility, so two study rooms on different floors of the same library have separate reviews and averages. Built for CS 4720 (Fall 2026).
+SpotCheck helps students find nearby amenities on Grounds and compare ratings from other students. Each listing is a single facility, so two study rooms on different floors of the same library have separate reviews and averages. Built for CS 4720 (Fall 2026). Project page: https://valemon07.github.io/SpotCheck/
 
 ## Features
 
