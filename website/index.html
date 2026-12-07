@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpotCheck · CS 4720 Final Project</title>
+<style>
+  :root { --bg:#fbf8ff; --fg:#1b1b21; --muted:#5d5e6a; --accent:#3f51b5; --card:#ffffff; --line:#e2e1ec; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#131318; --fg:#e4e1e9; --muted:#a9a9b6; --accent:#b8c3ff; --card:#1d1d23; --line:#2e2e36; }
+  }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 system-ui, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:48px 20px 80px; }
+  h1 { font-size:2.4rem; margin:0; }
+  h2 { margin-top:2.4em; border-bottom:1px solid var(--line); padding-bottom:.3em; }
+  h3 { margin-bottom:.2em; }
+  .sub { color:var(--muted); margin-top:.3em; }
+  a { color:var(--accent); }
+  .date { color:var(--muted); font-size:.9rem; }
+  article { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:4px 20px 12px; margin:16px 0; }
+  .shots { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:16px; }
+  .shots figure { margin:0; }
+  .shots img { width:100%; border-radius:16px; border:1px solid var(--line); }
+  .shots figcaption { color:var(--muted); font-size:.9rem; text-align:center; }
+  footer { margin-top:3em; color:var(--muted); font-size:.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SpotCheck</h1>
+  <p class="sub">Find study rooms, restrooms, and refill stations on Grounds, and see what other students think of each one.
+    <br>CS 4720 · Fall 2026 · <a href="https://github.com/valemon07/SpotCheck">Source on GitHub</a></p>
+
+  <h2>The idea</h2>
+  <p>A library might have a great quiet room on the third floor and a crowded one on the second, but a building-level rating doesn't show the difference. SpotCheck rates each facility on its own, like "Clemons Library · Floor 2 · Study Room", so students can compare the places they would actually go.</p>
+  <ul>
+    <li>A map of Grounds that centers on your location, with a pin for each building that lists the facilities inside</li>
+    <li>Search, category filters, and sorting by rating or distance</li>
+    <li>Anonymous 1–5 star reviews from other students, with an optional comment</li>
+    <li>Share a facility recommendation with another app</li>
+    <li>Settings for units, default category, default view, and theme, saved on the device</li>
+  </ul>
+  <p>Built with Kotlin, Jetpack Compose, Material 3 Expressive, Firebase Authentication, Cloud Firestore, Google Maps, and DataStore.</p>
+
+  <h2>Pitch slides</h2>
+  <!-- TODO: replace href with the pitch slide link (or drop a PDF at website/slides.pdf and link that) -->
+  <p><a href="#">View the pitch slides</a></p>
+
+  <h2>Team and responsibilities</h2>
+  <p>This is a solo project. <!-- TODO: your name --> I handled design, the Android app, the Firebase setup and security rules, and the facility catalog data.</p>
+
+  <h2>Updates</h2>
+
+  <!-- TODO: fill in Demo Day date (Dec 3 or Dec 8) and anything you want to add from the presentation -->
+  <article>
+    <h3>Demo Day</h3>
+    <p class="date">December 2026</p>
+    <p>Final version. Navigation now uses Navigation 3, with predictive back and transitions between screens. I added a light/dark/system theme setting and redesigned the map pins as count badges showing how many facilities each building has. The list can now expand to fill the screen. A "Missing a spot?" form lets users suggest places that aren't listed yet. The catalog now covers real study rooms, single-occupant restrooms, and bottle fill stations, using data from UVA Facilities Management and UVA Library.</p>
+  </article>
+
+  <article>
+    <h3>Show &amp; Tell 2</h3>
+    <p class="date">November 19, 2026</p>
+    <p>Showed a working APK with email/password and Google sign-in, the Firestore catalog, facility details, and the review flow (write, edit, and delete your own review). The Explore screen combines an interactive map with the facility list and sorts by distance using GPS. Sharing and the DataStore settings were also working.</p>
+  </article>
+
+  <article>
+    <h3>Show &amp; Tell 1</h3>
+    <p class="date">Week of November 9, 2026</p>
+    <p>Presented wireframes for every screen (Sign In, Explore, Facility Details, Write/Edit Review, Settings), the Firestore structure (buildings, then facilities, then one review per user), and the security plan, which allows only authors to write their own reviews and keeps the catalog read-only. Proposed XP features: meaningful GPS, DataStore settings, Android sharing, and Google sign-in.</p>
+  </article>
+
+  <article>
+    <h3>Pitch</h3>
+    <p class="date">October 27, 2026</p>
+    <p>Pitched SpotCheck as a way to compare amenities on Grounds one facility at a time instead of one building at a time.</p>
+  </article>
+
+  <h2>Screenshots</h2>
+  <div class="shots">
+    <figure><img src="img/sign-in.png" alt="Sign-in screen with email/password and Google sign-in"><figcaption>Sign in</figcaption></figure>
+    <figure><img src="img/explore-map.png" alt="Explore map of Grounds with a pin per building showing its facility count"><figcaption>Explore: map</figcaption></figure>
+    <figure><img src="img/explore-building.png" alt="Map with Edgar Shannon Library selected and its facilities listed below"><figcaption>Explore: building selected</figcaption></figure>
+    <figure><img src="img/explore-list.png" alt="Explore facility list sorted by rating with distances"><figcaption>Explore: list</figcaption></figure>
+    <figure><img src="img/details.png" alt="Facility details with average rating and a community review"><figcaption>Facility details</figcaption></figure>
+    <figure><img src="img/review.png" alt="Write a review form with a 4-star rating and comment"><figcaption>Write a review</figcaption></figure>
+    <figure><img src="img/share.png" alt="Android share sheet with a facility recommendation"><figcaption>Share</figcaption></figure>
+    <figure><img src="img/settings.png" alt="Settings for theme, units, default category, and default view"><figcaption>Settings</figcaption></figure>
+  </div>
+
+  <footer>SpotCheck · CS 4720 Final Project · University of Virginia</footer>
+</main>
+</body>
+</html>
