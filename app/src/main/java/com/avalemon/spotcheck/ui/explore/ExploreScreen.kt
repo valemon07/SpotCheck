@@ -444,7 +444,10 @@ private fun FilterRow(vm: ExploreViewModel) {
             DropdownChip(
                 label = vm.buildingId?.let { catalog.buildings[it]?.name ?: it } ?: "Building",
                 active = vm.buildingId != null,
-                options = listOf<String?>(null) + catalog.buildings.values.sortedBy { it.name }.map { it.id },
+                // Only buildings with something in the active category, so a pick never yields "No matches".
+                options = listOf<String?>(null) + catalog.buildings.values
+                    .filter { b -> catalog.facilities.any { it.buildingId == b.id && (vm.category == null || it.category == vm.category) } }
+                    .sortedBy { it.name }.map { it.id },
                 selected = vm.buildingId,
                 optionText = { id -> id?.let { catalog.buildings[it]?.name ?: it } ?: "All buildings" },
                 onSelect = vm::onBuilding,
