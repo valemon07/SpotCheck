@@ -67,10 +67,12 @@ class ReviewRepository(
                 )
             }
         }.await()
+        catalog.markReviewsChanged(buildingId, facilityId)
     }
 
     suspend fun delete(buildingId: String, facilityId: String) {
         catalog.reviews(buildingId, facilityId).document(uid()).delete().await()
+        catalog.markReviewsChanged(buildingId, facilityId)
     }
 
     companion object {

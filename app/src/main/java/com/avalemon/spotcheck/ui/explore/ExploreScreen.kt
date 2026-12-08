@@ -143,10 +143,10 @@ fun ExploreScreen(
         )
     }
 
-    // Refresh averages (and location) whenever Explore comes back into view, e.g. after saving a
-    // review or returning from system settings. Rating refresh is a no-op until the catalog loads.
+    // Whenever Explore comes back into view, refresh the averages of facilities this user just
+    // reviewed, and the location (e.g. after returning from system settings).
     LifecycleResumeEffect(Unit) {
-        vm.refreshRatings()
+        vm.refreshChangedRatings()
         val granted = vm.checkLocationPermission()
         when {
             granted || askedLocation -> vm.onLocationPermission(granted)

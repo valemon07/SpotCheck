@@ -161,10 +161,18 @@ class ExploreViewModel(
         refreshing = false
     }
 
-    /** Called when Explore resumes (e.g. after saving a review) so averages stay current. */
-    fun refreshRatings() {
+    /**
+     * Called when Explore resumes. Re-queries only the facilities whose reviews this user saved or
+     * deleted elsewhere, so returning from Details or Settings doesn't re-run every aggregate query.
+     * Other users' new reviews show up on Refresh.
+     */
+    fun refreshChangedRatings() {
         val c = catalog ?: return
-        viewModelScope.launch { summaries = catalogRepo.ratingSummaries(c.facilities) }
+        val changed = catalogRepo.takeChangedFacilities()
+        if (changed.isEmpty()) return
+        viewModelScope.launch {
+            summaries = summaries + catalogRepo.ratingSummaries(c.facilities.filter { it.key in changed })
+        }
     }
 
     private suspend fun load(force: Boolean) {
@@ -173,6 +181,7 @@ class ExploreViewModel(
         try {
             val c = catalogRepo.catalog(forceRefresh = force)
             catalog = c
+            catalogRepo.takeChangedFacilities() // The full query below covers them.
             summaries = catalogRepo.ratingSummaries(c.facilities)
         } catch (t: Throwable) {
             error = t.localizedMessage ?: "Couldn't load facilities."

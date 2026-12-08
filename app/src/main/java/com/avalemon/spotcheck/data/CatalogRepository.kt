@@ -20,6 +20,16 @@ class CatalogRepository(private val db: FirebaseFirestore) {
     @Volatile
     private var cached: Catalog? = null
 
+    /** Keys of facilities whose reviews this user saved or deleted since Explore last refreshed them. */
+    private val changedFacilities = mutableSetOf<String>()
+
+    fun markReviewsChanged(buildingId: String, facilityId: String) {
+        synchronized(changedFacilities) { changedFacilities += "$buildingId/$facilityId" }
+    }
+
+    fun takeChangedFacilities(): Set<String> =
+        synchronized(changedFacilities) { changedFacilities.toSet().also { changedFacilities.clear() } }
+
     suspend fun catalog(forceRefresh: Boolean = false): Catalog {
         if (!forceRefresh) cached?.let { return it }
         return coroutineScope {
