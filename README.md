@@ -2,6 +2,8 @@
 
 SpotCheck helps students find nearby amenities on Grounds and compare ratings from other students. Each listing is a single facility, so two study rooms on different floors of the same library have separate reviews and averages. Built for CS 4720 (Fall 2026). Project page: https://valemon07.github.io/SpotCheck/
 
+**Download:** [SpotCheck.apk](https://github.com/valemon07/SpotCheck/releases/latest/download/SpotCheck.apk) (Android 8.1 or newer). See [Releases](https://github.com/valemon07/SpotCheck/releases) for all versions.
+
 ## Features
 
 - Email/password and Google sign-in
