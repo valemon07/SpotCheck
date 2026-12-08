@@ -1,0 +1,51 @@
+name: Build APK
+
+# Push a tag like v1.1 to build the debug APK and attach it to a new GitHub Release.
+# Run it by hand from the Actions tab to just get the APK as a downloadable artifact.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+
+      # Google sign-in and the Maps key only accept the debug SHA-1 registered in Firebase,
+      # so sign with that same keystore instead of the runner's freshly generated one.
+      - name: Restore debug keystore and Maps key
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+        run: |
+          if [ -z "$DEBUG_KEYSTORE_BASE64" ] || [ -z "$MAPS_API_KEY" ]; then
+            echo "::error::Add the DEBUG_KEYSTORE_BASE64 and MAPS_API_KEY repository secrets."
+            exit 1
+          fi
+          mkdir -p ~/.android
+          echo "$DEBUG_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          echo "MAPS_API_KEY=$MAPS_API_KEY" > local.properties
+
+      - run: ./gradlew assembleDebug
+      - run: mv app/build/outputs/apk/debug/app-debug.apk SpotCheck.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpotCheck
+          path: SpotCheck.apk
+
+      - name: Create release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" SpotCheck.apk --title "SpotCheck $GITHUB_REF_NAME" --generate-notes
