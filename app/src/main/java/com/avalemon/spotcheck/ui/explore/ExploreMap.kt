@@ -44,6 +44,8 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.GoogleMapComposable
 import com.google.maps.android.compose.MapProperties
+import com.google.android.gms.maps.GoogleMapOptions
+import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.rememberCameraPositionState
@@ -152,10 +154,20 @@ fun ExploreMap(vm: ExploreViewModel, bottomInset: Dp) {
     val colors = MaterialTheme.colorScheme.let { PinColors(it.primary, it.onPrimary, it.tertiary, it.onTertiary) }
     BackHandler(enabled = mapMode && vm.buildingId != null) { vm.onBuilding(null) }
 
-    Box(Modifier.fillMaxSize()) {
-        GoogleMap(
+    // Creating the native MapView blocks the UI thread for a few hundred ms. Returning to Explore with
+    // a predictive back gesture composes this screen mid-gesture, so wait until the screen's enter
+    // transition has settled before adding the map; a plain surface shows in its place until then.
+    val transition = LocalNavAnimatedContentScope.current.transition
+    var mapReady by remember { mutableStateOf(false) }
+    val settled = transition.currentState == transition.targetState
+    LaunchedEffect(settled) { if (settled) mapReady = true }
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
+        if (mapReady) GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = camera,
+            // Start the native map at the saved camera, so it doesn't flash the default world view first.
+            googleMapOptionsFactory = { GoogleMapOptions().camera(camera.position) },
             contentDescription = "Map of Grounds with building pins",
             properties = MapProperties(isMyLocationEnabled = vm.hasLocationPermission),
             // Follow the app's Light/Dark setting, not the system's.
